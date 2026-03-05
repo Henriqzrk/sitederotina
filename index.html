@@ -1,0 +1,389 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+
+<meta charset="UTF-8">
+<title>Planner Inteligente</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500&display=swap" rel="stylesheet">
+
+<style>
+
+body{
+font-family:Poppins;
+margin:0;
+background:#0f172a;
+color:white;
+}
+
+header{
+background:linear-gradient(90deg,#2563eb,#06b6d4);
+padding:30px;
+text-align:center;
+}
+
+.container{
+display:flex;
+justify-content:center;
+gap:40px;
+margin:40px;
+flex-wrap:wrap;
+}
+
+.calendario{
+background:#1e293b;
+padding:20px;
+border-radius:10px;
+}
+
+#calendario{
+display:grid;
+grid-template-columns:repeat(7,50px);
+gap:10px;
+}
+
+.dia{
+background:#334155;
+padding:12px;
+text-align:center;
+border-radius:8px;
+cursor:pointer;
+transition:0.2s;
+}
+
+.dia:hover{
+background:#3b82f6;
+}
+
+.tarefas{
+background:#1e293b;
+padding:20px;
+border-radius:10px;
+width:350px;
+}
+
+.inputs{
+display:flex;
+gap:10px;
+margin-bottom:10px;
+}
+
+button{
+background:#22c55e;
+border:none;
+padding:10px;
+border-radius:6px;
+color:white;
+cursor:pointer;
+}
+
+button:hover{
+background:#16a34a;
+}
+
+ul{
+list-style:none;
+padding:0;
+}
+
+li{
+background:#334155;
+margin:10px 0;
+padding:10px;
+border-radius:6px;
+}
+
+.done{
+text-decoration:line-through;
+opacity:0.6;
+}
+
+.progresso{
+background:#475569;
+height:10px;
+border-radius:5px;
+margin:10px 0;
+}
+
+#barra{
+background:#22c55e;
+height:10px;
+width:0%;
+border-radius:5px;
+}
+
+.descricao{
+font-size:13px;
+opacity:0.8;
+margin-top:5px;
+}
+
+.ia{
+background:#1e293b;
+padding:20px;
+border-radius:10px;
+width:350px;
+}
+
+input{
+padding:8px;
+border-radius:5px;
+border:none;
+}
+
+#respostaIA{
+margin-top:10px;
+background:#334155;
+padding:10px;
+border-radius:6px;
+min-height:40px;
+}
+
+footer{
+text-align:center;
+opacity:0.6;
+margin-bottom:20px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<h1>📅 Planner Inteligente</h1>
+<p>Organize sua rotina com ajuda de IA</p>
+
+</header>
+
+<div class="container">
+
+<div class="calendario">
+
+<h2>Calendário</h2>
+
+<div id="calendario"></div>
+
+</div>
+
+<div class="tarefas">
+
+<h2 id="diaSelecionado">Selecione um dia</h2>
+
+<div class="inputs">
+
+<input type="time" id="hora">
+<input type="text" id="texto" placeholder="Nova tarefa">
+
+<button onclick="adicionar()">Adicionar</button>
+
+</div>
+
+<div class="progresso">
+
+<div id="barra"></div>
+
+</div>
+
+<ul id="lista"></ul>
+
+</div>
+
+<div class="ia">
+
+<h2>🤖 Assistente de Rotina</h2>
+
+<input type="text" id="pergunta" placeholder="Ex: organize meu dia">
+
+<button onclick="perguntarIA()">Perguntar</button>
+
+<div id="respostaIA"></div>
+
+</div>
+
+</div>
+
+<footer>
+
+<p>Planner criado por Henrique</p>
+
+</footer>
+
+<script>
+
+let tarefas = JSON.parse(localStorage.getItem("rotina")) || {}
+
+let diaAtual = null
+
+function salvar(){
+
+localStorage.setItem("rotina",JSON.stringify(tarefas))
+
+}
+
+function criarCalendario(){
+
+let cal = document.getElementById("calendario")
+
+for(let i=1;i<=31;i++){
+
+let d = document.createElement("div")
+
+d.className="dia"
+
+d.innerText=i
+
+d.onclick=()=>selecionarDia(i)
+
+cal.appendChild(d)
+
+}
+
+}
+
+function selecionarDia(dia){
+
+diaAtual="dia-"+dia
+
+document.getElementById("diaSelecionado").innerText="Dia "+dia
+
+mostrar()
+
+}
+
+function adicionar(){
+
+if(!diaAtual) return
+
+let hora=document.getElementById("hora").value
+let texto=document.getElementById("texto").value
+
+if(texto=="") return
+
+if(!tarefas[diaAtual]) tarefas[diaAtual]=[]
+
+tarefas[diaAtual].push({
+
+hora:hora,
+texto:texto,
+descricao:"",
+feito:false
+
+})
+
+salvar()
+
+mostrar()
+
+}
+
+function mostrar(){
+
+let lista=document.getElementById("lista")
+
+lista.innerHTML=""
+
+if(!tarefas[diaAtual]) return
+
+let feitas=0
+
+tarefas[diaAtual].forEach((t,i)=>{
+
+let li=document.createElement("li")
+
+if(t.feito){
+li.classList.add("done")
+feitas++
+}
+
+li.innerHTML=`
+
+<b>${t.hora} - ${t.texto}</b>
+
+<div class="descricao">${t.descricao || "Clique para adicionar descrição"}</div>
+
+<button onclick="concluir(${i})">✔</button>
+<button onclick="descricao(${i})">📝</button>
+
+`
+
+lista.appendChild(li)
+
+})
+
+let progresso=(feitas/tarefas[diaAtual].length)*100
+
+document.getElementById("barra").style.width=progresso+"%"
+
+}
+
+function concluir(i){
+
+tarefas[diaAtual][i].feito=!tarefas[diaAtual][i].feito
+
+salvar()
+mostrar()
+
+}
+
+function descricao(i){
+
+let atual=tarefas[diaAtual][i].descricao
+
+let nova=prompt("Descrição:",atual)
+
+if(nova!=null){
+
+tarefas[diaAtual][i].descricao=nova
+
+salvar()
+mostrar()
+
+}
+
+}
+
+function perguntarIA(){
+
+let pergunta=document.getElementById("pergunta").value.toLowerCase()
+
+let resposta=""
+
+if(pergunta.includes("organize")){
+
+resposta="Sugestão de rotina: 07:00 acordar, 08:00 estudar, 10:00 pausa, 15:00 exercício, 20:00 descanso."
+
+}
+
+else if(pergunta.includes("estudar")){
+
+resposta="Dica: estude em blocos de 50 minutos com pausas de 10 minutos."
+
+}
+
+else if(pergunta.includes("produtivo")){
+
+resposta="Comece pelas tarefas mais difíceis primeiro."
+
+}
+
+else{
+
+resposta="Tente perguntar: 'organize meu dia' ou 'dicas de estudo'."
+
+}
+
+document.getElementById("respostaIA").innerText=resposta
+
+}
+
+criarCalendario()
+
+</script>
+
+</body>
+</html>
